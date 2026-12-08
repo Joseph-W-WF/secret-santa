@@ -8,6 +8,9 @@ import { defineConfig } from 'vite'
 // - tailwindcss(): turns Tailwind classes into real CSS
 // - VitePWA(): makes the app installable ("Add to Home Screen") and work offline-ish
 export default defineConfig({
+  // Put built files at the top level (no assets/ folder) so the site can also be
+  // deployed by simple drag-and-drop upload.
+  build: { assetsDir: '' },
   plugins: [
     react(),
     tailwindcss(),
