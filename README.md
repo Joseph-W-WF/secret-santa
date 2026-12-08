@@ -1,76 +1,72 @@
 # 🎁 Secret Santa
 
-A mobile-first Secret Santa app for family and friends. Everyone installs it on their phone from the browser, joins a group with a 6-character code, writes a wishlist, and gets a private draw. Nobody (not even the host) can see who drew whom.
+A mobile-first Secret Santa app for family and friends. Everyone opens it on their phone, adds it to their home screen, joins a group with a 6-character code, writes a wishlist and gets a private draw. **Nobody, not even the host, can see who drew whom.**
+
+**Live:** https://secret-santa-rose-kappa.vercel.app
 
 **Stack:** React 19 · Vite · Tailwind CSS v4 · Supabase (Postgres, Auth, Row Level Security, Realtime) · PWA · Vercel
 
-## Why it's interesting
+## Features
 
-- **Privacy enforced by the database, not the app.** Row Level Security policies mean each person can only read their own pairing. The draw runs inside Postgres and returns nothing, so the host never sees the results.
-- **Constraint-aware draw.** Nobody draws themselves, and "keep apart" rules (couples, siblings) are respected.
-- **Anonymous chat.** Messages store the sender's *role* (santa/giftee), not their id, so a message can't reveal who the Santa is.
-- **Tested.** `npm run test:db` runs 29 checks against a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules.
+| For everyone | For the host |
+|---|---|
+| Sign in with **name + 6-digit PIN** (no email needed) or an **email link** | Create a group with budget, draw date and exchange date |
+| Join with a code or a share link (`/join/XMS7K2`) | Invite via the phone's share sheet (WhatsApp, Telegram…) |
+| Wishlist with links, notes, ⭐ priority and a "please don't get me" list | **Draw rules**: keep couples/siblings apart |
+| **Gift-box unwrap reveal** with confetti | **Draw names** (server-side, results hidden even from the host) |
+| **Anonymous chat**: ask your giftee questions; your Santa can ask you | Progress: "6 of 10 gifts ready" (totals only) |
+| Gift tracker: Not yet → Bought → Wrapped → Ready | Redo the draw if someone joins late |
+| Countdown, reminders, snowfall and a music-box jingle (both toggleable) | **Big reveal**: unlock "who was my Santa" on exchange day |
+| Works offline-ish and installs like an app (PWA) | **2-step delete**: warning screen, then type the group's name |
 
-## Status
+## Why it's interesting (the engineering bits)
 
-| Phase | Scope | Status |
-|---|---|---|
-| 0 | Project setup, database + security rules, email-code sign-in, create/join group | ✅ Done |
-| 1 | Wishlists, draw rules, the draw, gift-box reveal, member/host home, 2-step delete, name + PIN sign-in | ⏳ Next |
-| 2 | Anonymous chat, gift tracker, countdown + festive touches | |
-| 3 | Big reveal, reminders, polish | |
-
----
-
-## Setup (about 15 minutes)
-
-### 1. Install and run locally
-```bash
-npm install
-cp .env.example .env     # on Windows: copy .env.example .env
-npm run dev
-```
-
-### 2. Create the Supabase project
-1. Go to [supabase.com](https://supabase.com), create a free project (region: **Singapore**).
-2. **SQL Editor → New query** → paste all of `supabase/schema.sql` → **Run**. You should see "Success. No rows returned".
-3. **Project Settings → API**: copy the **Project URL** and the **anon public** key into your `.env`.
-
-### 3. Make sign-in emails send a 6-digit code
-By default Supabase emails a *link*. We want a *code* (easier on phones):
-1. **Authentication → Emails → Templates → Magic Link**
-2. Replace the body with:
-   ```html
-   <h2>Your Secret Santa code</h2>
-   <p>Enter this code in the app:</p>
-   <h1 style="letter-spacing:6px">{{ .Token }}</h1>
-   <p>It expires in 1 hour.</p>
-   ```
-3. Save. Restart `npm run dev` and sign in with your email.
-
-> Supabase's built-in email is limited to a few emails per hour (fine for testing). Before inviting the whole family, set up a free SMTP sender (e.g. Resend) under **Authentication → Emails → SMTP Settings**.
-
-### 4. Deploy to Vercel
-1. Push this folder to a new GitHub repo.
-2. On [vercel.com](https://vercel.com) → **Add New → Project** → import the repo.
-3. Add the two environment variables from your `.env` → **Deploy**.
-4. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Vercel URL.
-
-### 5. Install on a phone
-- **iPhone (Safari):** Share → *Add to Home Screen*
-- **Android (Chrome):** ⋮ menu → *Install app*
-
----
+- **Privacy enforced by the database, not the app.** Row Level Security (RLS) policies mean each person can only read their *own* pairing. The draw runs inside Postgres (`run_draw`) and returns nothing, so the host never receives the results, even through the API.
+- **Anonymous by design.** Chat messages store the sender's *role* (`santa`/`giftee`), never their user id. A giftee finds their Santa's thread through a function that returns only the thread id.
+- **Constraint-aware draw.** A random shuffle that rejects self-matches and "keep apart" pairs, retried until valid. It gives a clear error if the rules make a draw impossible.
+- **Column-level permissions.** Even the host can't change a group's status or who drew whom directly. Those changes only happen through checked server functions.
+- **Tested.** `npm run test:db` runs 29 checks on a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules. The app was also tested end to end (sign-up → join → wishlist → draw → reveal → chat → big reveal → delete) against the live database with Playwright.
+- **Accessible, friendly UI.** 17px base text, 44px+ tap targets, real buttons and labels, "reduce motion" respected, plain-English wording for older relatives.
 
 ## Project structure
 ```
 supabase/
-  schema.sql            # tables, privacy rules (RLS), draw + other functions
+  schema.sql            # tables, RLS privacy rules, draw + other server functions
   tests/db.test.mjs     # 29 privacy & draw tests (npm run test:db)
 src/
-  lib/supabase.js       # connects to Supabase, friendly error messages
-  context/AuthContext   # who is signed in, shared with every screen
-  components/ui.jsx     # Button, Field, Screen… (the Cozy design system)
-  pages/                # one file per screen
-  index.css             # Cozy colours + fonts (Tailwind theme)
+  config.js             # Supabase URL + publishable key (public by design)
+  lib/                  # Supabase client, helpers
+  context/              # Auth, Group (loads one group's data), Toasts
+  components/           # Cozy design system: Button, Field, Sheet, nav, snow, confetti
+  hooks/useUnread.js    # unread message counts (realtime)
+  pages/                # sign-in, home, create/join
+  pages/group/          # group home (member + host views), wishlists, chat, host tools, reveal
 ```
+
+## Run it yourself
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run test:db    # database privacy tests
+npm run build      # production build in dist/
+```
+
+To use your own Supabase project: create one, run `supabase/schema.sql` in the SQL Editor, turn **off** "Confirm email" (Authentication → Sign In / Providers, needed for name + PIN accounts), then put your URL and publishable key in a `.env` file:
+
+```
+VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_...
+```
+
+### Deploying
+The site is a static build, so `npm run build` and drop the `dist/` folder onto your Vercel project page (or connect the GitHub repo in Vercel for automatic deploys). Add the site's URL in Supabase → Authentication → URL Configuration so email sign-in links come back to it.
+
+## Known limits / next steps
+- Supabase's built-in email sender only allows a few emails per hour. For many email sign-ins, add a free SMTP sender (e.g. Resend), which also allows a 6-digit-code email template.
+- Reminders are in-app. Push notifications (Web Push) would be a good next feature.
+- Stretch ideas: AI gift suggestions from a wishlist, photo wall for exchange day.
+
+## Installing on a phone
+- **iPhone (Safari):** Share → *Add to Home Screen*
+- **Android (Chrome):** ⋮ menu → *Install app*
