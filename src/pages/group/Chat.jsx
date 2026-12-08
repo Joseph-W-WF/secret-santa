@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useGroup } from '../../context/GroupContext'
 import { markSeen, useUnread } from '../../hooks/useUnread'
-import { Screen, Title } from '../../components/ui'
+import { Screen, Title, NAV_CLEARANCE } from '../../components/ui'
 import GroupNav from '../../components/GroupNav'
 
 // Two anonymous chats:
@@ -21,7 +21,7 @@ export default function Chat() {
   if (group.status === 'open') {
     return (
       <>
-        <Screen className="pb-28">
+        <Screen withNav>
           <Title kicker={`${group.emoji} ${group.name}`}>Chat</Title>
           <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-line bg-paper px-6 py-10 text-center">
             <span className="text-5xl" aria-hidden="true">🤫</span>
@@ -39,7 +39,7 @@ export default function Chat() {
 
   return (
     <>
-      <div className="safe-top relative z-10 mx-auto flex h-full w-full max-w-md flex-col px-5 pb-20">
+      <div className="safe-top relative z-10 mx-auto flex h-full w-full max-w-md flex-col px-5" style={{ paddingBottom: NAV_CLEARANCE }}>
         <h1 className="font-display text-[32px] font-bold">Chat</h1>
         <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-sand p-1" role="tablist">
           {[

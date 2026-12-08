@@ -50,7 +50,7 @@ export default function Wishlist() {
 
   return (
     <>
-      <Screen className="pb-28">
+      <Screen withNav>
         <Title kicker={`${group.emoji} ${group.name}`}>My wishlist</Title>
         <p className="-mt-2 text-muted">Your Secret Santa will see this. Add a few ideas so they can choose!</p>
 

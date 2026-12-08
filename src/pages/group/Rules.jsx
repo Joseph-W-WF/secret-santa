@@ -47,7 +47,7 @@ export default function Rules() {
   const select = 'min-h-13 w-full rounded-2xl border-2 border-line bg-paper px-3 text-[17px] font-semibold'
 
   return (
-    <Screen className="pb-8">
+    <Screen>
       <BackLink to={`/group/${group.id}`}>{group.name}</BackLink>
       <Title kicker="Host tools">Draw rules</Title>
       <p className="text-muted">Pick two people who shouldn't buy for each other, like couples or siblings who already swap gifts. It works both ways.</p>

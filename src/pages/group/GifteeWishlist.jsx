@@ -29,7 +29,7 @@ export default function GifteeWishlist() {
 
   return (
     <>
-      <Screen className="pb-28">
+      <Screen withNav>
         <BackLink to={`/group/${group.id}`}>{group.name}</BackLink>
         <Title kicker="You're buying for">{giftee.emoji} {giftee.name}</Title>
         {money(group.budget) && <p className="-mt-2 font-bold text-gold-ink">Budget: {money(group.budget)}</p>}

@@ -40,7 +40,7 @@ export default function Members() {
   }
 
   return (
-    <Screen className="pb-8">
+    <Screen>
       <BackLink to={`/group/${group.id}`}>{group.name}</BackLink>
       <Title kicker={`${members.length} joined`}>Members</Title>
 

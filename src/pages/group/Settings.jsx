@@ -61,7 +61,7 @@ export default function Settings() {
   const nameMatches = typed.trim().toLowerCase() === group.name.trim().toLowerCase()
 
   return (
-    <Screen className="pb-10">
+    <Screen>
       <BackLink to={`/group/${group.id}`}>{group.name}</BackLink>
       <Title kicker="Host tools">Settings</Title>
 
