@@ -9,7 +9,7 @@ export default function SignIn() {
   const [method, setMethod] = useState('pin')
 
   return (
-    <Screen className="justify-center pb-8">
+    <Screen className="justify-center">
       <div className="flex flex-col items-center gap-3 text-center">
         <GiftBadge size={80} />
         <h1 className="font-display text-[34px] leading-tight font-bold">Secret Santa</h1>
