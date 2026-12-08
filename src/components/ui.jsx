@@ -1,9 +1,18 @@
 import { Link } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 // Small reusable building blocks, so every screen looks consistent.
 
-export function Screen({ children, className = '' }) {
+// The bottom menu (GroupNav) is 64px tall plus the phone's home-bar area.
+// Pages that show it need enough bottom padding to scroll their last item above it.
+export const NAV_CLEARANCE = 'calc(max(env(safe-area-inset-bottom), 12px) + 88px)'
+const PLAIN_BOTTOM = 'calc(max(env(safe-area-inset-bottom), 12px) + 24px)'
+
+export function Screen({ children, className = '', withNav = false }) {
   return (
-    <main className={`safe-top safe-bottom relative z-10 mx-auto flex min-h-full w-full max-w-md flex-col gap-5 px-5 ${className}`}>
+    <main
+      className={`safe-top relative z-10 mx-auto flex min-h-full w-full max-w-md flex-col gap-5 px-5 ${className}`}
+      style={{ paddingBottom: withNav ? NAV_CLEARANCE : PLAIN_BOTTOM }}
+    >
       {children}
     </main>
   )
@@ -97,9 +106,10 @@ export function BackLink({ to, children = 'Back' }) {
 
 // A panel that slides up from the bottom, for confirmations and forms.
 // (We never use window.confirm: it looks ugly and blocks the page.)
+// Rendered with a portal straight into <body>, so it always sits above the bottom menu.
 export function Sheet({ open, onClose, title, children }) {
   if (!open) return null
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-40 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Close" className="absolute inset-0 bg-ink/40 animate-[fade_.2s_ease-out]" onClick={onClose} />
       <div className="safe-bottom relative z-10 flex max-h-[90vh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-cream px-5 pt-3 animate-[slideup_.25s_ease-out]">
@@ -107,7 +117,8 @@ export function Sheet({ open, onClose, title, children }) {
         {title && <h2 className="font-display text-2xl font-bold">{title}</h2>}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
