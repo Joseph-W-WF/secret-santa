@@ -173,7 +173,7 @@ function ItemSheet({ item, onClose, onSaved }) {
         <Field id="title" label={form.is_dont ? 'Please not…' : 'What would you like?'} placeholder={form.is_dont ? 'e.g. More mugs 😅' : 'e.g. Fluffy socks'} required maxLength={120} value={form.title} onChange={update('title')} autoFocus />
         {!form.is_dont && (
           <>
-            <Field id="link" label="Link (optional)" type="url" inputMode="url" placeholder="shopee.sg/…" value={form.link} onChange={update('link')} />
+            <Field id="link" label="Link (optional)" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="shopee.sg/…" value={form.link} onChange={update('link')} />
             <Field id="note" label="Size, colour or notes (optional)" placeholder="e.g. Size M, dark green" maxLength={200} value={form.note} onChange={update('note')} />
             <fieldset>
               <legend className="mb-2 text-[15px] font-bold">How much do you want it?</legend>
