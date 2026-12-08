@@ -25,7 +25,7 @@ A mobile-first Secret Santa app for family and friends. Everyone opens it on the
 - **Anonymous by design.** Chat messages store the sender's *role* (`santa`/`giftee`), never their user id. A giftee finds their Santa's thread through a function that returns only the thread id.
 - **Constraint-aware draw.** A random shuffle that rejects self-matches and "keep apart" pairs, retried until valid. It gives a clear error if the rules make a draw impossible.
 - **Column-level permissions.** Even the host can't change a group's status or who drew whom directly. Those changes only happen through checked server functions.
-- **Tested.** `npm run test:db` runs 29 checks on a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules. The app was also tested end to end (sign-up → join → wishlist → draw → reveal → chat → big reveal → delete) against the live database with Playwright.
+- **Tested.** `npm run test:db` runs 29 checks on a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules. The app was also tested end to end (sign-up → join → wishlist → draw → reveal → chat → big reveal → delete) against the live site with Playwright, including a layout audit of 25 screens at two phone sizes that checks every button can be scrolled to and isn't hidden behind the bottom menu.
 - **Accessible, friendly UI.** 17px base text, 44px+ tap targets, real buttons and labels, "reduce motion" respected, plain-English wording for older relatives.
 
 ## Project structure
@@ -60,7 +60,7 @@ VITE_SUPABASE_ANON_KEY=sb_publishable_...
 ```
 
 ### Deploying
-The site is a static build, so `npm run build` and drop the `dist/` folder onto your Vercel project page (or connect the GitHub repo in Vercel for automatic deploys). Add the site's URL in Supabase → Authentication → URL Configuration so email sign-in links come back to it.
+The repo is connected to Vercel: every commit to `main` builds (`npm run build`, settings in `vercel.json`) and goes live automatically. Add the site's URL in Supabase → Authentication → URL Configuration so email sign-in links come back to it.
 
 ## Known limits / next steps
 - Supabase's built-in email sender only allows a few emails per hour. For many email sign-ins, add a free SMTP sender (e.g. Resend), which also allows a 6-digit-code email template.
