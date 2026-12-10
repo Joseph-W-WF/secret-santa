@@ -10,6 +10,7 @@ import { Screen, Button, Chip, Card, Sheet, ErrorText } from '../../components/u
 import { FestiveToggles } from '../../components/Festive'
 import GroupNav from '../../components/GroupNav'
 import { shareInvite } from './Members'
+import GroupDetailsForm from '../../components/GroupDetailsForm'
 
 // The main group screen. Everyone sees the simple member view;
 // the host also gets a "Host" panel with the stage, progress and tools.
@@ -53,15 +54,36 @@ export default function GroupHome() {
   )
 }
 
+// Days left, budget and date. The host gets an Edit button right here,
+// so changing the budget or dates doesn't mean digging into Settings.
 function InfoChips() {
-  const { group } = useGroup()
+  const { group, isHost } = useGroup()
+  const [editing, setEditing] = useState(false)
   const days = daysUntil(group.exchange_date)
+  const hasDetails = group.exchange_date || money(group.budget)
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {days !== null && days > 0 && <Chip tone="pine">{days} {days === 1 ? 'day' : 'days'} to go</Chip>}
       {days === 0 && <Chip tone="berry">It's exchange day! 🎉</Chip>}
       {money(group.budget) && <Chip tone="gold">{money(group.budget)} budget</Chip>}
       {group.exchange_date && <Chip>{prettyDate(group.exchange_date)}</Chip>}
+      {isHost && (
+        <button
+          onClick={() => setEditing(true)}
+          className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-dashed border-line px-3.5 text-[15px] font-extrabold text-berry"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" />
+          </svg>
+          {hasDetails ? 'Edit' : 'Add date & budget'}
+        </button>
+      )}
+      {isHost && (
+        <Sheet open={editing} onClose={() => setEditing(false)} title="Edit group details">
+          <GroupDetailsForm onSaved={() => setEditing(false)} />
+          <Button variant="secondary" onClick={() => setEditing(false)}>Cancel</Button>
+        </Sheet>
+      )}
     </div>
   )
 }

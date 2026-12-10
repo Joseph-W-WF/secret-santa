@@ -6,8 +6,9 @@ import { useToast } from '../../context/ToastContext'
 import { safeUrl, shortHost } from '../../lib/helpers'
 import { Screen, Title, Button, Field, ErrorText, Sheet, Spinner } from '../../components/ui'
 import GroupNav from '../../components/GroupNav'
+import StarRating from '../../components/StarRating'
 
-const EMPTY = { title: '', link: '', note: '', priority: 2, is_dont: false }
+const EMPTY = { title: '', link: '', note: '', priority: 3, is_dont: false }
 
 // My own wishlist: add, edit, delete (with Undo).
 export default function Wishlist() {
@@ -45,6 +46,20 @@ export default function Wishlist() {
     })
   }
 
+  // Tap a star to re-rate an item. The list doesn't jump around while you tap;
+  // it re-sorts (most-wanted first) next time you open the page.
+  async function rate(item, priority) {
+    if (priority === item.priority) return
+    const before = item.priority
+    setItems((list) => list.map((i) => (i.id === item.id ? { ...i, priority } : i)))
+    navigator.vibrate?.(10)
+    const { error } = await supabase.from('wishlist_items').update({ priority }).eq('id', item.id)
+    if (error) {
+      setItems((list) => list.map((i) => (i.id === item.id ? { ...i, priority: before } : i)))
+      toast("Couldn't save the stars. Check your connection.")
+    }
+  }
+
   const wants = items?.filter((i) => !i.is_dont) ?? []
   const donts = items?.filter((i) => i.is_dont) ?? []
 
@@ -52,7 +67,7 @@ export default function Wishlist() {
     <>
       <Screen withNav>
         <Title kicker={`${group.emoji} ${group.name}`}>My wishlist</Title>
-        <p className="-mt-2 text-muted">Your Secret Santa will see this. Add a few ideas so they can choose!</p>
+        <p className="-mt-2 text-muted">Your Secret Santa will see this. Tap the stars to show how much you want each one.</p>
 
         {items === null && <Spinner />}
 
@@ -64,7 +79,7 @@ export default function Wishlist() {
           </div>
         )}
 
-        {wants.length > 0 && <ItemList items={wants} onTap={setEditing} onDelete={remove} />}
+        {wants.length > 0 && <ItemList items={wants} onTap={setEditing} onDelete={remove} onRate={rate} />}
 
         {donts.length > 0 && (
           <section className="flex flex-col gap-2">
@@ -75,7 +90,7 @@ export default function Wishlist() {
 
         <div className="grid grid-cols-2 gap-3">
           <Button onClick={() => setEditing({ ...EMPTY })}>+ Add idea</Button>
-          <Button variant="secondary" onClick={() => setEditing({ ...EMPTY, is_dont: true, priority: 1 })}>+ "Don't get"</Button>
+          <Button variant="secondary" onClick={() => setEditing({ ...EMPTY, is_dont: true })}>+ "Don't get"</Button>
         </div>
       </Screen>
 
@@ -93,7 +108,7 @@ export default function Wishlist() {
 }
 
 // Shared list used by my wishlist AND my giftee's wishlist.
-export function ItemList({ items, onTap, onDelete }) {
+export function ItemList({ items, onTap, onDelete, onRate }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map((item) => {
@@ -107,9 +122,11 @@ export function ItemList({ items, onTap, onDelete }) {
                 <span className="text-[17px] font-extrabold">{item.title}</span>
               )}
               {!item.is_dont && (
-                <span className="text-sm text-gold-ink" aria-label={`Priority ${item.priority} of 3`}>
-                  {'★'.repeat(item.priority)}<span className="text-line">{'★'.repeat(3 - item.priority)}</span>
-                </span>
+                <StarRating
+                  value={item.priority}
+                  onChange={onRate ? (n) => onRate(item, n) : undefined}
+                  label={`How much you want ${item.title}`}
+                />
               )}
               {item.note && <span className="text-[15px] text-muted">{item.note}</span>}
               {url && (
@@ -175,17 +192,10 @@ function ItemSheet({ item, onClose, onSaved }) {
           <>
             <Field id="link" label="Link (optional)" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="shopee.sg/…" value={form.link} onChange={update('link')} />
             <Field id="note" label="Size, colour or notes (optional)" placeholder="e.g. Size M, dark green" maxLength={200} value={form.note} onChange={update('note')} />
-            <fieldset>
-              <legend className="mb-2 text-[15px] font-bold">How much do you want it?</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {[1, 2, 3].map((p) => (
-                  <button key={p} type="button" aria-pressed={form.priority === p} onClick={() => setForm({ ...form, priority: p })}
-                    className={`min-h-12 rounded-2xl border-2 font-extrabold ${form.priority === p ? 'border-gold bg-gold-soft text-gold-ink' : 'border-line bg-paper text-muted'}`}>
-                    {'★'.repeat(p)} <span className="sr-only">{['Nice to have', 'Would like', 'Really want'][p - 1]}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <div className="flex flex-col gap-1">
+              <span className="text-[15px] font-bold">How much do you want it?</span>
+              <StarRating value={form.priority} onChange={(n) => setForm({ ...form, priority: n })} size={30} label="How much do you want it?" />
+            </div>
           </>
         )}
         <ErrorText>{error}</ErrorText>
