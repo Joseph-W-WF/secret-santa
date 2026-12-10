@@ -46,6 +46,20 @@ ok(await fails('b', `update groups set name='hacked' where id=$1`, [g.id]) || (a
 ok(await fails('host', `update groups set status='revealed' where id=$1`, [g.id]), 'host cannot set status directly')
 ok(await fails('b', `insert into group_members values ($1, $2)`, [g.id, U.outsider]), 'cannot insert members directly')
 
+console.log('\nWishlist stars')
+await as('b', `insert into wishlist_items (group_id, user_id, title, priority) values ($1, $2, 'Dream gift', 5)`, [g.id, U.b])
+ok((await as('b', `select priority from wishlist_items where title = 'Dream gift'`)).rows[0]?.priority === 5, 'a 5-star wish can be saved')
+ok(await fails('b', `insert into wishlist_items (group_id, user_id, title, priority) values ($1, $2, 'Too many', 6)`, [g.id, U.b]), '6 stars is rejected')
+ok(await fails('c', `update wishlist_items set priority = 1 where title = 'Dream gift'`) || (await db.query(`select priority from wishlist_items where title = 'Dream gift'`)).rows[0].priority === 5, "someone else can't change your stars")
+await as('b', `update wishlist_items set priority = 2 where title = 'Dream gift'`)
+ok((await db.query(`select priority from wishlist_items where title = 'Dream gift'`)).rows[0].priority === 2, 'you can re-rate your own wish')
+
+console.log('\nGroup details')
+await as('host', `update groups set budget = 50, exchange_date = '2026-12-25' where id = $1`, [g.id])
+ok((await db.query('select budget::int b from groups where id=$1', [g.id])).rows[0].b === 50, 'host can change budget and dates')
+await as('b', `update groups set budget = 1 where id = $1`, [g.id])
+ok((await db.query('select budget::int b from groups where id=$1', [g.id])).rows[0].b === 50, "members can't change budget")
+
 console.log('\nExclusions + draw')
 await as('host', `insert into exclusions (group_id, user_a, user_b) values ($1, $2, $3)`, [g.id, U.b, U.c])
 ok(await fails('b', `insert into exclusions (group_id, user_a, user_b) values ($1, $2, $3)`, [g.id, U.d, U.e]), 'non-host cannot add exclusions')
