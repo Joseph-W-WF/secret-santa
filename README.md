@@ -10,9 +10,9 @@ A mobile-first Secret Santa app for family and friends. Everyone opens it on the
 
 | For everyone | For the host |
 |---|---|
-| Sign in with **name + 6-digit PIN** (no email needed) or an **email link** | Create a group with budget, draw date and exchange date |
+| Sign in with **name + 6-digit PIN** (no email needed) or an **email link** | Create a group with budget, draw date and exchange date, then **edit them any time** from the group home |
 | Join with a code or a share link (`/join/XMS7K2`) | Invite via the phone's share sheet (WhatsApp, Telegram…) |
-| Wishlist with links, notes, ⭐ priority and a "please don't get me" list | **Draw rules**: keep couples/siblings apart |
+| Wishlist with links, notes, **tap-to-rate 1–5 ⭐** (most-wanted first) and a "please don't get me" list | **Draw rules**: keep couples/siblings apart |
 | **Gift-box unwrap reveal** with confetti | **Draw names** (server-side, results hidden even from the host) |
 | **Anonymous chat**: ask your giftee questions; your Santa can ask you | Progress: "6 of 10 gifts ready" (totals only) |
 | Gift tracker: Not yet → Bought → Wrapped → Ready | Redo the draw if someone joins late |
@@ -25,14 +25,15 @@ A mobile-first Secret Santa app for family and friends. Everyone opens it on the
 - **Anonymous by design.** Chat messages store the sender's *role* (`santa`/`giftee`), never their user id. A giftee finds their Santa's thread through a function that returns only the thread id.
 - **Constraint-aware draw.** A random shuffle that rejects self-matches and "keep apart" pairs, retried until valid. It gives a clear error if the rules make a draw impossible.
 - **Column-level permissions.** Even the host can't change a group's status or who drew whom directly. Those changes only happen through checked server functions.
-- **Tested.** `npm run test:db` runs 29 checks on a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules. The app was also tested end to end (sign-up → join → wishlist → draw → reveal → chat → big reveal → delete) against the live site with Playwright, including a layout audit of 25 screens at two phone sizes that checks every button can be scrolled to and isn't hidden behind the bottom menu.
+- **Tested.** `npm run test:db` runs 35 checks on a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules. The app was also tested end to end (sign-up → join → wishlist → draw → reveal → chat → big reveal → delete) against the live site with Playwright, including a layout audit of 25 screens at two phone sizes that checks every button can be scrolled to and isn't hidden behind the bottom menu.
 - **Accessible, friendly UI.** 17px base text, 44px+ tap targets, real buttons and labels, "reduce motion" respected, plain-English wording for older relatives.
 
 ## Project structure
 ```
 supabase/
   schema.sql            # tables, RLS privacy rules, draw + other server functions
-  tests/db.test.mjs     # 29 privacy & draw tests (npm run test:db)
+  migrations/           # changes to an existing database (e.g. 002: 3→5 star ratings)
+  tests/db.test.mjs     # 35 privacy, draw & permission tests (npm run test:db)
 src/
   config.js             # Supabase URL + publishable key (public by design)
   lib/                  # Supabase client, helpers
