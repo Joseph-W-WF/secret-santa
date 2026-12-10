@@ -58,7 +58,7 @@ create table public.wishlist_items (
   title       text not null check (char_length(title) between 1 and 120),
   link        text,
   note        text,
-  priority    int not null default 2 check (priority between 1 and 3),
+  priority    int not null default 3 check (priority between 1 and 5), -- stars, 5 = want it most
   is_dont     boolean not null default false, -- true = "please don't get me this"
   created_at  timestamptz not null default now()
 );
