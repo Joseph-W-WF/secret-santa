@@ -18,7 +18,8 @@ export function ToastProvider({ children }) {
       {children}
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex justify-center px-5" role="status" aria-live="polite">
-          <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-3 text-white shadow-lg animate-[slideup_.2s_ease-out]">
+          {/* Only catch taps when there's a button (e.g. Undo). Otherwise taps pass through to the page. */}
+          <div className={`${toast.action ? 'pointer-events-auto' : 'pointer-events-none'} flex w-full max-w-md items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-3 text-white shadow-lg animate-[slideup_.2s_ease-out]`}>
             <span className="font-semibold">{toast.message}</span>
             {toast.action && (
               <button
