@@ -25,7 +25,7 @@ A mobile-first Secret Santa app for family and friends. Everyone opens it on the
 - **Anonymous by design.** Chat messages store the sender's *role* (`santa`/`giftee`), never their user id. A giftee finds their Santa's thread through a function that returns only the thread id.
 - **Constraint-aware draw.** A random shuffle that rejects self-matches and "keep apart" pairs, retried until valid. It gives a clear error if the rules make a draw impossible.
 - **Column-level permissions.** Even the host can't change a group's status or who drew whom directly. Those changes only happen through checked server functions.
-- **Tested.** `npm run test:db` runs 35 checks on a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules. The app was also tested end to end (sign-up → join → wishlist → draw → reveal → chat → big reveal → delete) against the live site with Playwright, including a layout audit of 25 screens at two phone sizes that checks every button can be scrolled to and isn't hidden behind the bottom menu.
+- **Tested.** `npm run test:db` runs 35 checks on a real Postgres engine (PGlite), including deliberate attempts to break the privacy rules. The app was also tested end to end (sign-up → join → wishlist → draw → reveal → chat → big reveal → delete) against the live site with Playwright, including a layout audit of 25 screens at two phone sizes and four laptop sizes (mouse-wheel scrolling) that checks every button can be reached and isn't hidden behind the bottom menu.
 - **Accessible, friendly UI.** 17px base text, 44px+ tap targets, real buttons and labels, "reduce motion" respected, plain-English wording for older relatives.
 
 ## Project structure
@@ -62,6 +62,13 @@ VITE_SUPABASE_ANON_KEY=sb_publishable_...
 
 ### Deploying
 The repo is connected to Vercel: every commit to `main` builds (`npm run build`, settings in `vercel.json`) and goes live automatically. Add the site's URL in Supabase → Authentication → URL Configuration so email sign-in links come back to it.
+
+## Fix log (bugs found in testing)
+- **Content hidden behind the bottom menu.** A custom, unlayered `.safe-bottom` CSS rule beat Tailwind's `pb-28` utility (unlayered CSS wins over `@layer utilities`). Fixed with nav-aware padding on `<Screen withNav>`, plus pop-ups rendered in a portal above the menu.
+- **Browsers stuck on an old version (blank page).** Setting `build.assetsDir: ''` made vite-plugin-pwa treat *every* file as fingerprinted (`dontCacheBustURLsMatching` became `^`), so `index.html` was precached with `revision: null` and never refreshed. Old pages then asked for JS files that no longer existed, and the catch-all SPA rewrite answered with HTML, so they went blank. Fixed by restoring the default `assets/` folder, auto-update with `registerSW` (hourly and on reopen), a rewrite that only catches extension-less paths (missing files now 404), and tiny rescue scripts under the old bundle names (`public/index-*.js`) that pull the new version and reload. Verified by recreating the stuck state in a persistent browser profile and watching it recover.
+- **Message bars blocking taps** on small phones for a few seconds: toasts without an action now use `pointer-events: none`.
+
+Every fix is checked with a Playwright layout audit: 25 screens × 2 phone sizes, and × 4 laptop sizes using real mouse-wheel scrolling. On each screen, every button must be reachable and uncovered, and the page must scroll to the bottom.
 
 ## Known limits / next steps
 - Supabase's built-in email sender only allows a few emails per hour. For many email sign-ins, add a free SMTP sender (e.g. Resend), which also allows a 6-digit-code email template.
